@@ -1,12 +1,16 @@
-import { Types } from "mongoose";
-import { Company } from "../models/companyModel";
-import { Department } from "../models/departmentModel";
-import { User } from "../models/userModel";
+import { Connection, Types } from "mongoose";
+import { getCompanyModel } from "../models/companyModel";
+import { getDepartmentModel } from "../models/departmentModel";
+import { getUserModel } from "../models/userModel";
 import { Handler, StatusCode } from "../types";
 import { employeeSchema } from "../validations/employeeValidations";
 
 export const createEmployee: Handler = async (req, res) => {
   try {
+    const connection = res.locals.connection as Connection;
+    const Company = getCompanyModel(connection);
+    const Department = getDepartmentModel(connection);
+    const User = getUserModel(connection);
     const parsedEmployee = employeeSchema.safeParse(req.body);
     const userEmail = req.email;
     if (!parsedEmployee.success) {
@@ -79,6 +83,10 @@ export const createEmployee: Handler = async (req, res) => {
 };
 export const getAllEmployee: Handler = async (req, res) => {
   try {
+    const connection = res.locals.connection as Connection;
+    const Company = getCompanyModel(connection);
+    const User = getUserModel(connection);
+    const Department = getDepartmentModel(connection);
     const companyId = new Types.ObjectId(req.params.companyId as string);
     const company = await Company.findById(companyId);
     if (!company) {
@@ -98,6 +106,7 @@ export const getAllEmployee: Handler = async (req, res) => {
     });
     return;
   } catch (error) {
+    console.log(error);
     res.status(StatusCode.ServerError).json({
       message: "Something went wrong from our side",
       success: false,
@@ -107,6 +116,7 @@ export const getAllEmployee: Handler = async (req, res) => {
 };
 export const deleteEmployee: Handler = async (req, res) => {
   try {
+    const User = getUserModel(res.locals.connection as Connection);
     const id = req.params.id as string;
     const employee = await User.findByIdAndDelete(id);
     if (!employee) {

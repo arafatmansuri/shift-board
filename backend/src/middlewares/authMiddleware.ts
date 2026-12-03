@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
-import { User } from "../models/userModel";
+import { getUserModel } from "../models/userModel";
 import { MHandler, StatusCode } from "../types";
+import { Connection, Types } from "mongoose";
 export const employeeMiddelware: MHandler = async (req, res, next) => {
   try {
     const accessToken = req.cookies?.accessToken;
@@ -13,14 +14,14 @@ export const employeeMiddelware: MHandler = async (req, res, next) => {
     const decodedToken = jwt.verify(
       accessToken,
       <string>process.env.JWT_ACCESS_TOKEN_SECRET
-    );
+    ) as { _id: Types.ObjectId; username: string };
     if (!decodedToken) {
       res
         .status(StatusCode.Unauthorized)
         .json({ message: "Unauthorized", success: false });
       return;
     }
-    //@ts-ignore
+    const User = getUserModel(res.locals.connection as Connection);
     const user = await User.findById(decodedToken._id);
     if (!user || user.role == "admin") {
       res
@@ -50,14 +51,14 @@ export const adminMiddelware: MHandler = async (req, res, next) => {
     const decodedToken = jwt.verify(
       accessToken,
       <string>process.env.JWT_ACCESS_TOKEN_SECRET
-    );
+    ) as { _id: Types.ObjectId; username: string };
     if (!decodedToken) {
       res
         .status(StatusCode.Unauthorized)
         .json({ message: "Unauthorized", success: false });
       return;
     }
-    //@ts-ignore
+    const User = getUserModel(res.locals.connection as Connection);
     const user = await User.findById(decodedToken._id);
     if (!user || user.role == "employee") {
       res

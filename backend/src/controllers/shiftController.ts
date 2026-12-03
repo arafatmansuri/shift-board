@@ -1,7 +1,7 @@
-import { Types } from "mongoose";
-import { Company } from "../models/companyModel";
-import { Shift } from "../models/shiftModel";
-import { User } from "../models/userModel";
+import { Connection, Types } from "mongoose";
+import { getCompanyModel } from "../models/companyModel";
+import { getShiftModel } from "../models/shiftModel";
+import { getUserModel } from "../models/userModel";
 import {
   calculateDuration,
   timeToMinutes,
@@ -11,6 +11,10 @@ import { shiftSchema } from "../validations/shiftValidations";
 
 export const createShift: Handler = async (req, res) => {
   try {
+    const connection = res.locals.connection as Connection;
+    const Company = getCompanyModel(connection);
+    const Shift = getShiftModel(connection);
+    const User = getUserModel(connection);
     const shiftParse = shiftSchema.safeParse(req.body);
     const userEmail = req.email;
     if (!shiftParse.success) {
@@ -96,6 +100,7 @@ export const createShift: Handler = async (req, res) => {
 };
 export const deleteShift: Handler = async (req, res) => {
   try {
+    const Shift = getShiftModel(res.locals.connection as Connection);
     const id = req.params.id;
     const shift = await Shift.findByIdAndDelete(id);
     if (!shift) {
@@ -119,6 +124,9 @@ export const deleteShift: Handler = async (req, res) => {
 };
 export const updateShift: Handler = async (req, res) => {
   try {
+    const connection = res.locals.connection as Connection;
+    const Shift = getShiftModel(connection);
+    const User = getUserModel(connection);
     const id = req.params.id;
     const shiftParse = shiftSchema.safeParse(req.body);
     if (!shiftParse.success) {
@@ -202,6 +210,9 @@ export const updateShift: Handler = async (req, res) => {
 };
 export const getAllShifts: Handler = async (req, res) => {
   try {
+    const connection = res.locals.connection as Connection;
+    const Company = getCompanyModel(connection);
+    const Shift = getShiftModel(connection);
     const { employee, date } = req.query;
     const companyId = new Types.ObjectId(req.params.companyId as string);
     const company = await Company.findById(companyId);
@@ -259,6 +270,7 @@ export const getAllShifts: Handler = async (req, res) => {
 };
 export const getEmployeeShifts: Handler = async (req, res) => {
   try {
+    const Shift = getShiftModel(res.locals.connection as Connection);
     const id = req._id;
     let shifts = await Shift.find({ employeeId: id });
     res

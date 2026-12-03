@@ -1,9 +1,10 @@
 import bcrypt from "bcryptjs";
 import { env } from "cloudflare:workers";
 import { CookieOptions } from "express";
+import { Connection } from "mongoose";
 import otpGenerator from "otp-generator";
-import { Company } from "../models/companyModel";
-import { User } from "../models/userModel";
+import { getCompanyModel } from "../models/companyModel";
+import { getUserModel } from "../models/userModel";
 import {
   canResendOTP,
   getOTPData,
@@ -12,9 +13,13 @@ import {
 } from "../services/kvService";
 import { Handler, StatusCode } from "../types";
 import { companySchema } from "../validations/companyValidations";
+import { generateAccessAndRefreshToken } from "../services/authService";
 
 export const createCompany: Handler = async (req, res) => {
   try {
+    const connection = res.locals.connection as Connection;
+    const Company = getCompanyModel(connection);
+    const User = getUserModel(connection);
     const parsedCompany = companySchema.safeParse(req.body);
     if (!parsedCompany.success) {
       res.status(StatusCode.InputError).json({
@@ -48,8 +53,7 @@ export const createCompany: Handler = async (req, res) => {
       username: `Admin@${companyName}`.replace(" ", ""),
       company: newCompany._id,
     });
-    const { accessToken, refreshToken } =
-      newUser.generateAccessAndRefreshToken();
+    const { accessToken, refreshToken } = generateAccessAndRefreshToken(newUser._id.toString(), newUser.username);
     const user = await User.findByIdAndUpdate(newUser._id, {
       $set: { refreshToken },
     })
@@ -84,6 +88,7 @@ export const createCompany: Handler = async (req, res) => {
 };
 export const createCompanySendOTP: Handler = async (req, res) => {
   try {
+    const Company = getCompanyModel(res.locals.connection as Connection);
     const parsedCompany = companySchema.safeParse(req.body);
     if (!parsedCompany.success) {
       res.status(StatusCode.InputError).json({
@@ -158,6 +163,9 @@ export const createCompanyOTPVerification: Handler = async (
   res,
 ): Promise<void> => {
   try {
+    const connection = res.locals.connection as Connection;
+    const Company = getCompanyModel(connection);
+    const User = getUserModel(connection);
     const parsedOTP = req.body.OTP;
     if (!parsedOTP) {
       res.status(StatusCode.NotFound).json({ message: "OTP not found" });
@@ -189,7 +197,7 @@ export const createCompanyOTPVerification: Handler = async (
       role: "admin",
     });
     const { accessToken, refreshToken } =
-      newUser.generateAccessAndRefreshToken();
+      generateAccessAndRefreshToken(newUser._id.toString(), newUser.username);
     const user = await User.findByIdAndUpdate(newUser._id, {
       $set: { refreshToken },
     })

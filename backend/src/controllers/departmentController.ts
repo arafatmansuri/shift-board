@@ -1,12 +1,16 @@
-import { Types } from "mongoose";
-import { Company } from "../models/companyModel";
-import { Department } from "../models/departmentModel";
-import { User } from "../models/userModel";
+import { Connection, Types } from "mongoose";
+import { getCompanyModel } from "../models/companyModel";
+import { getDepartmentModel } from "../models/departmentModel";
+import { getUserModel } from "../models/userModel";
 import { Handler, StatusCode } from "../types";
 import { departmentSchema } from "../validations/departmentValidations";
 
 export const createDepartment: Handler = async (req, res) => {
   try {
+    const connection = res.locals.connection as Connection;
+    const Company = getCompanyModel(connection);
+    const Department = getDepartmentModel(connection);
+    const User = getUserModel(connection);
     const parsedDepartment = departmentSchema.safeParse(req.body);
     const userEmail = req.email;
     if (!parsedDepartment.success) {
@@ -70,6 +74,9 @@ export const createDepartment: Handler = async (req, res) => {
 };
 export const getAllDepartment: Handler = async (req, res) => {
   try {
+    const connection = res.locals.connection as Connection;
+    const Company = getCompanyModel(connection);
+    const Department = getDepartmentModel(connection);
     const companyId = new Types.ObjectId(req.params.companyId as string);
     const company = await Company.findById(companyId);
     if (!company) {
@@ -98,6 +105,9 @@ export const getAllDepartment: Handler = async (req, res) => {
 };
 export const deleteDepartment: Handler = async (req, res) => {
   try {
+    const Department = getDepartmentModel(
+      res.locals.connection as Connection,
+    );
     const id = req.params.id;
     const department = await Department.findByIdAndDelete(id);
     if (!department) {
@@ -123,6 +133,9 @@ export const deleteDepartment: Handler = async (req, res) => {
 
 export const assignManager: Handler = async (req, res) => {
   try {
+    const connection = res.locals.connection as Connection;
+    const Department = getDepartmentModel(connection);
+    const User = getUserModel(connection);
     const departmentId = new Types.ObjectId(req.params.id as string);
     const employeeId = req.body.departmentManager;
     if (!departmentId || !employeeId) {
