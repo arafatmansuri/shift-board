@@ -112,11 +112,21 @@ export const getAllEmployee: Handler = async (req, res) => {
 
     if (typeof search === "string" && search.trim()) {
       const searchTerm = search.trim().toLowerCase();
-      employees = employees.filter((employee) =>
-        [employee.username, employee.email, employee.employeeCode].some(
-          (value) => value?.toLowerCase().includes(searchTerm),
-        ),
-      );
+      const matchingEmployees: typeof employees = [];
+
+      for (const employee of employees) {
+        const matchesSearch = [
+          employee.username,
+          employee.email,
+          employee.employeeCode,
+        ].some((value) => value?.toLowerCase().includes(searchTerm));
+
+        if (matchesSearch) {
+          matchingEmployees.push(employee);
+        }
+      }
+
+      employees = matchingEmployees;
     }
 
     res.status(StatusCode.Success).json({

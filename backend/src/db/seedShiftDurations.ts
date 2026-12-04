@@ -23,7 +23,9 @@ const seedShiftDurations = async () => {
         !TIME_PATTERN.test(shift.startTime) ||
         !TIME_PATTERN.test(shift.endTime)
       ) {
-        console.error(`Skipping shift ${shift._id}: invalid or missing shift times`);
+        console.error(
+          `Skipping shift ${shift._id}: invalid or missing shift times`,
+        );
         skipped += 1;
         continue;
       }

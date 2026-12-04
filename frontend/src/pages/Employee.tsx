@@ -1,5 +1,5 @@
-import { Menu, Plus, Users as UsersIcon } from "lucide-react";
-import { useEffect } from "react";
+import { Menu, Plus, Search, Users as UsersIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "../components/Button";
 import { EmployeeCard } from "../components/EmployeeCard";
@@ -15,6 +15,7 @@ import { type Department, type User } from "../types";
 import { setCredentials } from "../store/userSlice";
 
 export const Employees = () => {
+  const [search, setSearch] = useState("");
   const { user } = useAppSelector((state) => state.user);
   const {
     data: employeesData,
@@ -24,7 +25,8 @@ export const Employees = () => {
     error,
     refetch,
   } = useEmployeeQuery(
-    typeof user?.company == "object" ? user.company._id : ""
+    typeof user?.company == "object" ? user.company._id : "",
+    search,
   );
   const employeeMutation = useEmployeeMutation();
   const { employees } = useAppSelector((state) => state.employees);
@@ -92,6 +94,21 @@ export const Employees = () => {
           onClick={() => navigate("/dashboard/employees/create")}
           classes="mb-2"
         />
+        <div className="relative mt-3 max-w-md">
+          <Search
+            aria-hidden="true"
+            className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            aria-label="Search employees"
+            autoComplete="off"
+            className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-10 pr-4 text-slate-900 placeholder:text-slate-400 focus:border-transparent focus:outline-none focus:ring-2 focus:ring-slate-500"
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search by name, email, or employee code"
+            type="search"
+            value={search}
+          />
+        </div>
       </div>
 
       {isLoading ? (
