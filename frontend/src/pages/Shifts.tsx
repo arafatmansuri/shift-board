@@ -16,16 +16,20 @@ import type { Shift, User } from "../types";
 export const Shifts = () => {
   const [filterDate, setFilterDate] = useState("");
   const [filterEmployee, setFilterEmployee] = useState("");
+  const [sortOrder, setSortOrder] = useState("");
   const { user } = useAppSelector((state) => state.user);
   const { shifts } = useAppSelector((state) => state.shifts);
   const { employees } = useAppSelector((state) => state.employees);
-  const [endpoint, setEndpoint] = useState(
+  const companyId =
+    typeof user?.company === "object" ? user.company._id : "";
+  const shiftQuery = new URLSearchParams();
+  if (filterEmployee) shiftQuery.set("employee", filterEmployee);
+  if (filterDate) shiftQuery.set("date", filterDate);
+  if (sortOrder) shiftQuery.set("sortOrder", sortOrder);
+  const endpoint =
     user?.role === "admin"
-      ? `shifts/${
-          typeof user?.company == "object" ? user.company._id : ""
-        }?employee=${filterEmployee}&date=${filterDate}`
-      : "employeeshift"
-  );
+      ? `shifts/${companyId}${shiftQuery.size ? `?${shiftQuery}` : ""}`
+      : "employeeshift";
   const dispatch = useAppDispatch();
   const {
     isLoading: shiftsLoading,
@@ -132,12 +136,6 @@ export const Shifts = () => {
                 value={filterDate}
                 onChange={(e) => {
                   setFilterDate(e.target.value);
-                  setEndpoint(
-                    `shifts/${
-                      typeof user?.company == "object" ? user.company._id : ""
-                    }?employee=${filterEmployee}&date=${e.target.value}`,
-                  );
-                  // refetchShifts();
                 }}
                 className="md:px-4 md:py-2 px-2 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-500 mb-2 md:mb-0 md:mr-2"
                 placeholder="Filter by date"
@@ -146,11 +144,6 @@ export const Shifts = () => {
                 value={filterEmployee}
                 onChange={(e) => {
                   setFilterEmployee(e.target.value);
-                  setEndpoint(
-                    `shifts/${
-                      typeof user?.company == "object" ? user.company._id : ""
-                    }?employee=${e.target.value}&date=${filterDate}`,
-                  );
                 }}
                 className="md:px-4 md:py-2 px-2 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-500 mb-2 md:mb-0"
               >
@@ -161,22 +154,28 @@ export const Shifts = () => {
                   </option>
                 ))}
               </select>
-              {(filterDate || filterEmployee) && (
+              {(filterDate || filterEmployee || sortOrder) && (
                 <button
                   onClick={() => {
                     setFilterDate("");
                     setFilterEmployee("");
-                    setEndpoint(
-                      `shifts/${
-                        typeof user?.company == "object" ? user.company._id : ""
-                      }`,
-                    );
+                    setSortOrder("");
                   }}
                   className="px-4 py-2 text-slate-600 hover:text-slate-900 cursor-pointer"
                 >
                   Clear
                 </button>
               )}
+              <select
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+                aria-label="Sort shifts by duration"
+                className="md:px-4 md:py-2 px-2 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-500 mb-2 md:mb-0"
+              >
+                <option value="">Sort by duration</option>
+                <option value="asc">Shortest first</option>
+                <option value="desc">Longest first</option>
+              </select>
             </div>
           </div>
         )}

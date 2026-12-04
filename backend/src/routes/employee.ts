@@ -1,6 +1,10 @@
 import { Router } from "express";
 import { adminMiddelware } from "../middlewares/authMiddleware";
-import { createEmployee, deleteEmployee, getAllEmployee } from "../controllers/employeeController";
+import {
+  createEmployee,
+  deleteEmployee,
+  getAllEmployee,
+} from "../controllers/employeeController";
 
 const employeeRouter = Router();
 

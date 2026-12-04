@@ -5,6 +5,7 @@ export const ShiftSchema = new Schema({
   date: { type: Date, required: true },
   startTime: { type: String },
   endTime: { type: String },
+  durationMinutes: { type: Number, required: true, min: 1 },
   employeeId: { type: Types.ObjectId, ref: "User" },
   company: { type: Schema.Types.ObjectId, ref: "Company" },
 });

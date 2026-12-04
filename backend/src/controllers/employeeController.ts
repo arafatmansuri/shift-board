@@ -87,6 +87,16 @@ export const getAllEmployee: Handler = async (req, res) => {
     const Company = getCompanyModel(connection);
     const User = getUserModel(connection);
     const Department = getDepartmentModel(connection);
+    const search = req.query.search;
+
+    if (search !== undefined && typeof search !== "string") {
+      res.status(StatusCode.InputError).json({
+        message: "Provide a single search value",
+        success: false,
+      });
+      return;
+    }
+
     const companyId = new Types.ObjectId(req.params.companyId as string);
     const company = await Company.findById(companyId);
     if (!company) {
@@ -95,10 +105,20 @@ export const getAllEmployee: Handler = async (req, res) => {
         .json({ message: "Company not found", success: false });
       return;
     }
-    const employees = await User.find({
+    let employees = await User.find({
       role: "employee",
       company: companyId,
     }).populate("department");
+
+    if (typeof search === "string" && search.trim()) {
+      const searchTerm = search.trim().toLowerCase();
+      employees = employees.filter((employee) =>
+        [employee.username, employee.email, employee.employeeCode].some(
+          (value) => value?.toLowerCase().includes(searchTerm),
+        ),
+      );
+    }
+
     res.status(StatusCode.Success).json({
       message: "Employee details fetched sucessfully",
       success: true,
@@ -114,6 +134,7 @@ export const getAllEmployee: Handler = async (req, res) => {
     return;
   }
 };
+
 export const deleteEmployee: Handler = async (req, res) => {
   try {
     const User = getUserModel(res.locals.connection as Connection);

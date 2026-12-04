@@ -9,6 +9,36 @@ import {
 import { Handler, StatusCode } from "../types";
 import { shiftSchema } from "../validations/shiftValidations";
 
+const selectionSortShifts = <T extends { durationMinutes: number }>(
+  shifts: T[],
+  direction: "asc" | "desc",
+): T[] => {
+  for (let index = 0; index < shifts.length - 1; index += 1) {
+    let selectedIndex = index;
+    for (let candidate = index + 1; candidate < shifts.length; candidate += 1) {
+      const selectedDuration = shifts[selectedIndex].durationMinutes;
+      const candidateDuration = shifts[candidate].durationMinutes;
+      const candidateComesFirst =
+        direction === "asc"
+          ? candidateDuration < selectedDuration
+          : candidateDuration > selectedDuration;
+
+      if (candidateComesFirst) {
+        selectedIndex = candidate;
+      }
+    }
+
+    if (selectedIndex !== index) {
+      [shifts[index], shifts[selectedIndex]] = [
+        shifts[selectedIndex],
+        shifts[index],
+      ];
+    }
+  }
+
+  return shifts;
+};
+
 export const createShift: Handler = async (req, res) => {
   try {
     const connection = res.locals.connection as Connection;
@@ -40,9 +70,9 @@ export const createShift: Handler = async (req, res) => {
       return;
     }
     const shiftDuration = calculateDuration(startTime, endTime);
-    if (shiftDuration < 240) {
+    if (!Number.isFinite(shiftDuration) || shiftDuration < 240) {
       res.status(StatusCode.InputError).json({
-        message: "Shift must be greater than 4 hours",
+        message: "Shift must be at least 4 hours and have valid times",
         success: false,
       });
       return;
@@ -81,6 +111,7 @@ export const createShift: Handler = async (req, res) => {
       date,
       startTime,
       endTime,
+      durationMinutes: shiftDuration,
       employeeId: employee._id,
       company: company._id,
     });
@@ -145,9 +176,9 @@ export const updateShift: Handler = async (req, res) => {
       return;
     }
     const shiftDuration = calculateDuration(startTime, endTime);
-    if (shiftDuration < 240) {
+    if (!Number.isFinite(shiftDuration) || shiftDuration < 240) {
       res.status(StatusCode.InputError).json({
-        message: "Shift must be greater than 4 hours",
+        message: "Shift must be at least 4 hours and have valid times",
         success: false,
       });
       return;
@@ -189,6 +220,7 @@ export const updateShift: Handler = async (req, res) => {
           date,
           startTime,
           endTime,
+          durationMinutes: shiftDuration,
           employeeId: employee._id,
         },
       },
@@ -213,7 +245,19 @@ export const getAllShifts: Handler = async (req, res) => {
     const connection = res.locals.connection as Connection;
     const Company = getCompanyModel(connection);
     const Shift = getShiftModel(connection);
-    const { employee, date } = req.query;
+    const { employee, date, sortOrder } = req.query;
+    if (
+      sortOrder !== undefined &&
+      sortOrder !== "asc" &&
+      sortOrder !== "desc"
+    ) {
+      res.status(StatusCode.InputError).json({
+        message: "sortOrder must be asc or desc",
+        success: false,
+      });
+      return;
+    }
+
     const companyId = new Types.ObjectId(req.params.companyId as string);
     const company = await Company.findById(companyId);
     if (!company) {
@@ -256,6 +300,28 @@ export const getAllShifts: Handler = async (req, res) => {
         return false;
       });
     }
+
+    if (sortOrder === "asc" || sortOrder === "desc") {
+      for (const shift of shifts) {
+        if (typeof shift.durationMinutes !== "number") {
+          const durationMinutes = calculateDuration(
+            shift.startTime || "",
+            shift.endTime || "",
+          );
+          if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) {
+            res.status(StatusCode.ServerError).json({
+              message: "Cannot sort shifts because a shift has invalid time data",
+              success: false,
+            });
+            return;
+          }
+          shift.durationMinutes = durationMinutes;
+        }
+      }
+
+      shifts = selectionSortShifts(shifts, sortOrder);
+    }
+
     res
       .status(StatusCode.Success)
       .json({ message: "shifts fetched successfully", success: true, shifts });

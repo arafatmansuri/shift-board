@@ -10,6 +10,7 @@
     "dev": "tsx --watch ./src/server.ts",
     "start": "node dist/server.js",
     "build": "node ./node_modules/typescript/bin/tsc",
+    "seed:shift-durations": "tsx ./src/db/seedShiftDurations.ts",
     "wdeploy": "wrangler deploy",
     "wdev": "wrangler dev",
     "wstart": "wrangler dev",

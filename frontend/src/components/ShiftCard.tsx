@@ -33,6 +33,13 @@ export const ShiftCard = ({
               <span className="font-medium">Time:</span> {shift.startTime} -{" "}
               {shift.endTime}
             </p>
+            {typeof shift.durationMinutes === "number" && (
+              <p>
+                <span className="font-medium">Duration:</span>{" "}
+                {Math.floor(shift.durationMinutes / 60)}h{" "}
+                {shift.durationMinutes % 60}m
+              </p>
+            )}
             <p>
               {role == "admin" && (
                 <span className="font-medium">Employee:</span>

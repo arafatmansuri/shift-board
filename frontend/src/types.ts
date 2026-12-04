@@ -35,6 +35,7 @@ export interface Shift {
   date: string;
   startTime: string;
   endTime: string;
+  durationMinutes?: number;
   employeeId: string | User;
   company: string;
 }
